@@ -1,0 +1,41 @@
+name: CI
+
+# Lint + unit tests on every push and pull request.
+# Deliberately installs only the LIGHT dependencies needed by the tests
+# (no torch / transformers) so CI stays fast and reliable. The unit tests
+# cover the leakage-critical feature/label logic.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install light dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pandas scikit-learn PyYAML pytest ruff
+
+      - name: Lint (syntax & undefined names)
+        # E9/F63/F7/F82 catch real errors (syntax, undefined names) without
+        # failing the build on cosmetic style issues.
+        run: ruff check --select E9,F63,F7,F82 src/ tests/
+
+      - name: Run unit tests
+        run: python -m pytest tests/ -v

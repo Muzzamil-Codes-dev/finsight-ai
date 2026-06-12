@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Test / tooling caches
+.pytest_cache/
+.ruff_cache/
+
+# Generated locally — keep the folder structure, ignore the contents
+data/raw/*
+data/processed/*
+data/documents/*
+models/*
+results/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/documents/.gitkeep
+!models/.gitkeep
+!results/.gitkeep
+
+# RAG vector store
+vector_store/
+chroma_db/
+
+# Hugging Face / torch caches
+.cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets
+.env

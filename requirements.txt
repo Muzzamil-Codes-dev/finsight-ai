@@ -1,0 +1,41 @@
+# FinSight AI — pinned dependencies (verified working on the dev machine)
+#
+# NOTE on PyTorch: torch is pinned to 2.6.0. On the development Windows machine
+# the very latest torch wheels failed to load their native DLLs (WinError 1114);
+# 2.6.0 is the known-good version. It also resolves cleanly on Linux/Docker (CPU).
+# For a CUDA build, install torch separately from https://pytorch.org.
+
+# --- Core data / ML ---
+numpy==2.4.6
+pandas==3.0.3
+scikit-learn==1.9.0
+lightgbm==4.6.0
+scipy==1.17.1
+joblib==1.5.3
+PyYAML==6.0.3
+
+# --- Market data ---
+yfinance==1.4.1
+
+# --- Deep learning ---
+torch==2.6.0
+
+# --- NLP: FinBERT sentiment + RAG embeddings ---
+transformers==4.57.6
+tokenizers==0.22.2
+safetensors==0.8.0
+sentence-transformers==5.5.1
+
+# --- Explainability ---
+shap==0.52.0
+
+# --- Visualisation / app ---
+matplotlib==3.10.9
+streamlit==1.58.0
+
+# --- Testing ---
+pytest==8.3.4
+
+# --- Optional extras (uncomment if needed) ---
+# anthropic>=0.40           # RAG answer synthesis via Claude (src/rag/qa.py --mode claude)
+# pypdf>=4.0                # ingest PDF filings in src/rag/ingest.py

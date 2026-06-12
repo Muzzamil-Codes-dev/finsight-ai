@@ -1,0 +1,78 @@
+# =============================================================
+# FinSight AI — master configuration
+# Every script reads its settings from this single file so that
+# experiments are reproducible and nothing is hard-coded.
+# =============================================================
+
+project_name: finsight-ai
+random_seed: 42
+
+# ---------------- Data collection ----------------
+data:
+  tickers: [AAPL, MSFT, NVDA, TSLA, JPM, BCS]   # BCS = Barclays NYSE ADR
+  start_date: "2015-01-01"
+  end_date: null            # null = download up to today
+  raw_dir: data/raw
+  processed_dir: data/processed
+  documents_dir: data/documents
+
+# ---------------- Labelling ----------------
+# UP:       future return > up_threshold
+# DOWN:     future return < down_threshold
+# SIDEWAYS: in between
+labels:
+  horizon_days: 5           # predict over the next N trading days (1-5)
+  up_threshold: 0.01        # +1%
+  down_threshold: -0.01     # -1%
+
+# ---------------- Time-based split (chronological, never random) ----------------
+split:
+  train_end: "2022-12-31"   # train: start_date .. train_end
+  val_end: "2023-12-31"     # val:   train_end .. val_end | test: after val_end
+
+# ---------------- Feature engineering ----------------
+features:
+  sma_windows: [10, 20, 50]
+  ema_windows: [12, 26]
+  rsi_period: 14
+  macd: { fast: 12, slow: 26, signal: 9 }
+  bollinger: { window: 20, num_std: 2 }
+  atr_period: 14
+  return_lags: [1, 2, 3, 5, 10]
+  volatility_windows: [5, 20]
+
+# ---------------- Models ----------------
+models:
+  output_dir: models        # trained weights + fitted scalers
+  results_dir: results      # metrics JSON, plots, comparison tables
+  baselines:
+    logistic_regression: { max_iter: 1000, C: 1.0 }
+    random_forest: { n_estimators: 300, max_depth: 10 }
+    lightgbm: { n_estimators: 400, learning_rate: 0.05, num_leaves: 31 }
+  deep_learning:
+    sequence_length: 30     # days of history fed to LSTM/GRU/Transformer
+    batch_size: 64
+    epochs: 50
+    patience: 8             # early-stopping patience (epochs)
+    learning_rate: 0.001
+    lstm: { hidden_size: 64, num_layers: 2, dropout: 0.2 }
+    gru: { hidden_size: 64, num_layers: 2, dropout: 0.2 }
+    transformer: { d_model: 64, nhead: 4, num_layers: 2, dim_feedforward: 128, dropout: 0.1 }
+
+# ---------------- Sentiment analysis ----------------
+sentiment:
+  model_name: ProsusAI/finbert
+  batch_size: 16
+
+# ---------------- RAG document Q&A ----------------
+rag:
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+  chunk_size: 800           # characters per chunk
+  chunk_overlap: 150
+  top_k: 4                  # chunks retrieved per question
+  collection_name: finsight_docs
+
+# ---------------- Backtesting ----------------
+backtest:
+  initial_capital: 10000
+  transaction_cost: 0.001   # 0.1% per trade
