@@ -76,3 +76,18 @@ rag:
 backtest:
   initial_capital: 10000
   transaction_cost: 0.001   # 0.1% per trade
+
+# ---------------- v2 — improved setup ----------------
+# Wider label band on a longer horizon -> cleaner classes; market-context
+# features (SPY); pooled cross-ticker training with ticker as a feature;
+# hyperparameter-tuned LightGBM. See src/models/v2.py.
+v2:
+  horizon_days: 10
+  up_threshold: 0.02        # +2%
+  down_threshold: -0.02     # -2%
+  market_ticker: SPY        # broad-market context
+  hyperparam_grid:
+    n_estimators: [300, 700]
+    learning_rate: [0.05, 0.02]
+    num_leaves: [31, 63]
+    min_child_samples: [20, 50]

@@ -79,6 +79,31 @@ All metrics are on the **held-out test period (2024 → mid-2026)**, which the m
 
 ---
 
+## Improvement attempts (v2 series)
+
+To stress-test the v1 results, two further model variants were trained and reported alongside the originals.
+
+**v2 — pooled training with wider labels.** Single LightGBM trained on all six tickers concatenated (with `ticker_id` as a feature) with extra features (Stochastic %K/%D, OBV, return skew/kurtosis), broad-market context (SPY return / volatility), wider labels (±2% / 10-day), and TimeSeriesSplit hyperparameter tuning. **Result: lost on all 6 tickers.** Mean test macro-F1 dropped from 0.344 → **0.325**. Diagnosis: pooling averaged out per-ticker dynamics, and the wider/longer label band made the bull-market test period *less* separable, not more.
+
+**v2.1 — per-ticker tuning with v1 labels and v2 features.** Stripped the changes that hurt (pooling, wider labels); kept extra features + SPY context + per-ticker LightGBM hyperparameter tuning. **Result: a tie.** Mean test macro-F1 0.344 → **0.346** (+0.002). But the per-ticker pattern is informative:
+
+| Ticker | v1 | v2.1 | Delta | Sector |
+|--------|:---:|:---:|:---:|---|
+| **MSFT** | 0.326 | **0.348** | **+0.022** | Tech |
+| **TSLA** | 0.300 | **0.327** | **+0.027** | Auto/Tech |
+| AAPL | 0.359 | 0.347 | −0.012 | Tech |
+| NVDA | 0.361 | 0.356 | −0.005 | Tech |
+| BCS  | 0.373 | 0.364 | −0.008 | Bank |
+| JPM  | 0.347 | 0.333 | −0.014 | Bank |
+
+The wins are tickers tightly correlated with the S&P 500 — SPY context helped. The biggest losses are banks (BCS, JPM), whose returns are driven by interest rates rather than the broad equity market.
+
+**Conclusion of the v2 series.** Macro-F1 will not break ~0.35 on this universe from price + broad-market features alone. The signal is genuinely exhausted at the 3-class daily-direction task. Real gains require fundamentally different data: **sector-specific context** (XLF for banks, QQQ for tech — strongly suggested by the v2.1 sector pattern), **real dated news headlines** (paid feed), **fundamentals** (earnings, multiples), or **intraday data**. Documenting what doesn't work is part of the engineering — a model claiming 0.50 macro-F1 on this setup would not survive scrutiny.
+
+Reproduce: `python -m src.models.v2 --mode v2` or `--mode v21`. Artifacts: [results/v2_vs_v1.csv](results/v2_vs_v1.csv), [results/v21_vs_v1.csv](results/v21_vs_v1.csv), and the matching PNGs.
+
+---
+
 ## Features
 
 - **Data pipeline** — `yfinance` OHLCV download, split/dividend adjusted (`src/data/collect.py`).

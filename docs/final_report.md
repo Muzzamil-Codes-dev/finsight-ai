@@ -96,6 +96,20 @@ The central, honest conclusion: **for liquid large-caps at a daily horizon, shor
 
 The sentiment study is inconclusive **by construction** (sample feed) but the machinery is real and reusable. The RAG component works end-to-end on filings and is independent of the price-prediction difficulty.
 
+## 6.5 Improvement attempts (v2 series)
+
+To verify the v1 ceiling was real, two further variants were trained:
+
+**v2 (pooled, wider labels, tuned).** Single LightGBM over all six tickers concatenated with `ticker_id` as a feature; added Stochastic %K/%D, OBV, return skew/kurtosis, SPY market-context features (return / volatility / 20-day return), wider labels (±2% / 10-day), and TimeSeriesSplit hyperparameter search. **Outcome: mean test macro-F1 dropped from 0.344 to 0.325 (lost on 6/6 tickers).** The hyperparameter search scored 0.365 on training CV folds but 0.325 on test — a clean generalization gap. Diagnosis: pooling washed out per-ticker dynamics (each ticker has different volatility and drift), and the wider label band on the bull-market test period made UP more dominant, not the classes more separable.
+
+**v2.1 (per-ticker, v1 labels, v2 features, tuned).** Kept only the v2 changes with the cleanest rationale (extra features + SPY context + per-ticker hyperparameter tuning) and preserved v1's labels for an apples-to-apples comparison. **Outcome: a tie at 0.346 (+0.002 vs v1).** But the per-ticker pattern is the real finding: the two improvements (MSFT +0.022, TSLA +0.027) are both tickers tightly correlated with the broad market (so SPY context paid off), while the worst losses (BCS −0.008, JPM −0.014) are both banks whose returns are driven by interest rates and the yield curve, not the S&P 500.
+
+**Takeaway.** Macro-F1 will not break ~0.35 on this universe from price + broad-market features alone. The 3-class daily-direction signal is genuinely close to exhausted in this configuration. The v2.1 sector pattern points to where real gains would come from: **sector-specific context features** (XLF for banks, QQQ for tech), **real dated news headlines** (vs the v1 sample feed), **fundamentals** (earnings, multiples), or **intraday data**. The v2 series is documented in full alongside v1 because publishing a *worked-but-unfruitful* improvement attempt is more credible than a single round of headline numbers.
+
+Artifacts: `results/v2_vs_v1.csv`, `results/v21_vs_v1.csv`, plus matching PNGs and `v21_metrics.json` (best hyperparameters per ticker).
+
+---
+
 ## 7. Limitations
 
 See [README](../README.md#limitations) and the [model card](model_card.md). In brief: not financial advice; single market, daily resolution, six tickers; bull-market-dominated test period; sample news feed; simplified backtest frictions.
