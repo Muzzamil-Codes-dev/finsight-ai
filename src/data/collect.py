@@ -13,7 +13,6 @@ Run from the project root:
 import argparse
 
 import pandas as pd
-import yfinance as yf
 
 from src.config import absolute_path, load_config
 
@@ -23,6 +22,10 @@ OHLCV_COLUMNS = ["Open", "High", "Low", "Close", "Volume"]
 
 def download_ticker(ticker: str, start_date: str, end_date: str | None) -> pd.DataFrame:
     """Download daily OHLCV data for one ticker and return a clean DataFrame."""
+    # Imported lazily so test/CI environments don't need yfinance just to load
+    # the constants and the CSV reader below.
+    import yfinance as yf
+
     df = yf.download(
         ticker,
         start=start_date,
