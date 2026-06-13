@@ -72,6 +72,18 @@ rag:
   top_k: 4                  # chunks retrieved per question
   collection_name: finsight_docs
 
+# ---------------- Gemini (optional LLM answer synthesis for RAG) ----------------
+# Used ONLY by the Document Q&A tab / `python -m src.rag.qa --mode gemini`.
+# Free-plan friendly: "thinking" is disabled and a HARD local daily call cap
+# protects your quota (you can never accidentally exceed it). The API key is
+# read from GEMINI_API_KEY in the .env file (gitignored) — never hard-coded.
+gemini:
+  model: gemini-2.5-flash   # see `GET /v1beta/models` for alternatives
+  max_output_tokens: 600    # cap response length (cost control)
+  thinking_budget: 0        # 0 = no hidden "thinking" tokens (cheaper on 2.5-flash)
+  temperature: 0.2          # low = grounded, less creative drift
+  daily_limit: 50           # HARD cap on Gemini calls per day (free-plan guard)
+
 # ---------------- Backtesting ----------------
 backtest:
   initial_capital: 10000

@@ -39,3 +39,6 @@ Thumbs.db
 
 # Secrets
 .env
+
+# Gemini daily-usage counter (local quota guard)
+.gemini_usage.json

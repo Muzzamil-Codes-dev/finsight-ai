@@ -10,6 +10,7 @@ Run from the project root:
     streamlit run app/streamlit_app.py
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -233,21 +234,55 @@ with tab_backtest:
 # ---------------------------------------------------------------------------
 
 with tab_qa:
+    from src.rag import gemini as gemini_client
+
     st.markdown("#### Ask questions over ingested filings (10-K / earnings)")
     st.caption("Local retrieval over a vector store. Run `python -m src.rag.ingest` first.")
+
+    qa_mode = st.radio(
+        "Answer mode",
+        ["Extractive (local, no API)", "Gemini AI answer"],
+        horizontal=True,
+        help="Extractive returns the raw passages. Gemini synthesises a grounded "
+        "answer from those passages using your Gemini key (with a daily cap).",
+    )
+    use_gemini = qa_mode.startswith("Gemini")
+
+    if use_gemini:
+        if os.environ.get("GEMINI_API_KEY"):
+            left = gemini_client.remaining_today(cfg)
+            st.caption(f"🔋 Gemini calls left today: **{left} / {cfg.gemini.daily_limit}**")
+        else:
+            st.warning(
+                "No `GEMINI_API_KEY` in `.env` — Gemini mode will fall back to "
+                "extractive. Add the key to the project's `.env` file."
+            )
+
     question = st.text_input(
         "Your question", "What are the main supply chain risks?", key="rag_q"
     )
     if st.button("Search filings"):
-        try:
-            from src.rag.qa import ask
+        from src.rag.qa import ask
 
-            with st.spinner("Retrieving relevant passages…"):
-                result = ask(question, mode="extractive")
+        mode = "gemini" if use_gemini else "extractive"
+        try:
+            spinner_msg = "Asking Gemini…" if use_gemini else "Retrieving relevant passages…"
+            with st.spinner(spinner_msg):
+                result = ask(question, mode=mode)
+
+            if result["mode"] == "gemini":
+                st.markdown("#### 🤖 Answer")
+                st.markdown(result["answer"])
+                left = gemini_client.remaining_today(cfg)
+                st.caption(f"🔋 Gemini calls left today: **{left} / {cfg.gemini.daily_limit}**")
+                st.markdown("#### 📄 Sources")
+
             for i, hit in enumerate(result["hits"], 1):
                 with st.expander(
                     f"[{i}] {hit['source']} — relevance {1 - hit['distance']:.2f}"
                 ):
                     st.write(hit["text"])
+        except gemini_client.GeminiError as exc:
+            st.error(f"Gemini: {exc}")
         except SystemExit as exc:
             st.error(str(exc))

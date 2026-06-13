@@ -193,6 +193,23 @@ python -m src.backtest.backtest       # strategy vs buy-and-hold
 streamlit run app/streamlit_app.py    # http://localhost:8501
 ```
 
+> **Windows + Anaconda note:** if you have Anaconda installed, its `streamlit`
+> can shadow the project venv and fail with `ModuleNotFoundError: lightgbm`.
+> Launch with the venv's Python explicitly to avoid this:
+> ```powershell
+> & .venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
+> ```
+
+#### (Optional) Gemini answers in the Document Q&A tab
+The Q&A tab runs **local extractive retrieval by default — no API key needed**.
+To also get LLM-synthesised answers, add a Gemini key (free tier is fine):
+```bash
+echo "GEMINI_API_KEY=your_key_here" > .env     # .env is gitignored
+```
+Then pick **"Gemini AI answer"** in the Q&A tab, or run
+`python -m src.rag.qa --question "..." --mode gemini`. A hard daily call cap
+(`gemini.daily_limit` in `config/config.yaml`, default 50) protects your quota.
+
 ### 5. (Optional) Docker
 ```bash
 docker build -t finsight-ai .

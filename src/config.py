@@ -12,6 +12,7 @@ Usage:
     raw_dir = absolute_path(cfg.data.raw_dir)
 """
 
+import os
 from pathlib import Path
 
 import yaml
@@ -19,6 +20,30 @@ import yaml
 # Project root = one level above src/, regardless of where scripts run from.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "config.yaml"
+
+_ENV_LOADED = False
+
+
+def load_env(path: str | Path = PROJECT_ROOT / ".env") -> None:
+    """Load KEY=VALUE pairs from a .env file into os.environ (once).
+
+    Keeps secrets (like GEMINI_API_KEY) out of the code and out of git — .env
+    is gitignored. Existing environment variables are never overwritten, blank
+    lines and '#' comments are skipped. A no-op if .env is absent.
+    """
+    global _ENV_LOADED
+    if _ENV_LOADED:
+        return
+    _ENV_LOADED = True
+    path = Path(path)
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
 class ConfigNode:
@@ -36,6 +61,7 @@ class ConfigNode:
 
 def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> ConfigNode:
     """Load the YAML config file and return it as a dot-accessible object."""
+    load_env()  # make .env secrets available to anything reading the config
     with open(path, "r", encoding="utf-8") as f:
         raw = yaml.safe_load(f)
     return ConfigNode(raw)
