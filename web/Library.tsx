@@ -61,10 +61,12 @@ export function useLibrary(stocks: Context["stocks"]) {
   const refresh = async () => set(await request());
   return { user, refresh, space, edit, set };
 }
+export const accountsEnabled = import.meta.env.VITE_ACCOUNTS === "true";
 export function Save({ params }: { params: string }) {
   const { user, refresh } = useContext(Session);
   const [state, status] = useState("");
   useEffect(() => status(""), [params]);
+  if (!accountsEnabled) return null;
   if (!user.name)
     return (
       <a className="more" href="#library">

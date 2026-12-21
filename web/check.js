@@ -42,6 +42,7 @@ try {
   await p.locator("canvas").first().waitFor();
   await p.waitForTimeout(300);
   await shot("overview");
+  assert.equal(await p.locator('[href="#library"]').count(), 0);
   assert.equal(await p.locator("button.watchrow").count(), 6);
   await p.locator("button.watchrow").filter({ hasText: "MSFT" }).press("Enter");
   assert.equal(
@@ -129,7 +130,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "Passed 12 views, 6 viewport widths, both themes, keyboard selection, export, saved simulations and local text tools.",
+    "Passed all views, 6 viewport widths, both themes, keyboard selection, export, saved simulations and local text tools.",
   );
 } finally {
   await browser.close();

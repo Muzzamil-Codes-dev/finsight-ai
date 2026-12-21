@@ -2,6 +2,24 @@ import { Save } from "./Library";
 import { useState, useEffect } from "react";
 import { Table, StatsRow, fmt, pct, signed, names, type Run } from "./shared";
 import { Chart } from "./Chart";
+const rationale: Record<string, string> = {
+  pairs:
+    "Related companies may share a long-run price relationship. A temporary divergence is only useful if the spread tends to close.",
+  variance:
+    "When expected returns are difficult to estimate, reducing risk using co-movement alone is a useful alternative to forecasting winners.",
+  parity:
+    "Equal capital weights can concentrate risk in volatile names. Risk parity tests whether balancing risk contributions improves diversification.",
+  momentum:
+    "Slow reactions to news may allow winners to keep outperforming. Skipping the latest month reduces exposure to short-term reversals.",
+  reversal:
+    "Temporary selling pressure can push prices below their recent level. The main risk is buying a decline caused by lasting bad news.",
+  garch:
+    "Large price changes often cluster. Reducing exposure during turbulent periods may limit drawdowns at the cost of missing rebounds.",
+  regime:
+    "A single risk setting may fail across calm and turbulent periods. Filtering uses only observations available at each decision.",
+  blend:
+    "The model may contain information beyond past returns. Compare the combined ranking with momentum, remembering the stock universes differ.",
+};
 const methods: Record<string, string[]> = {
   pairs: [
     "Pairs trading",
@@ -212,7 +230,7 @@ export function Strategies({
           </label>
         </div>
         <p>
-          {desc} {kind === "blend" && names[model]}
+          {rationale[kind]} {desc} {kind === "blend" && names[model]}
         </p>
         {d && (
           <p>

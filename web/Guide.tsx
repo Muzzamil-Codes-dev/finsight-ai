@@ -2,9 +2,9 @@ import { useState } from "react";
 import { CircleHelp, ArrowRight } from "lucide-react";
 const guide = [
   [
-    "What moved?",
-    "Pick a stock in the watchlist. Its price, forecasts and model scores update together.",
-    "Compare forecasts",
+    "Research design",
+    "Each year, three models refit using only resolved outcomes. They predict whether the next five-session return will exceed +1%, fall below −1%, or stay between those thresholds. The overview averages scores equally across stocks.",
+    "Compare signals",
     "signals",
   ],
   [

@@ -83,7 +83,9 @@ Open **Strategies** and pick a method. The first 252 snapshot sessions are reser
 
 Run the launcher with `--refresh` on an older installation to add KO, PEP, XOM, CVX, V and MA to the six base stocks. These are selected survivors. For momentum, reversal and the blend, optional `data/raw/membership.csv` contains a Date column followed by ticker columns with 0/1 eligibility at each effective close. Use trading dates, include the first session, and maintain at least four active names. Values carry forward. This is a membership filter on aligned histories, not a delisted securities database. No historical constituent data is bundled.
 
-## Personal library
+## Optional personal library
+
+The default interview build hides registration, sign-in and account prompts. To restore the library UI, run `VITE_ACCOUNTS=true "./Start FinSight.command"`. This is a frontend switch. Existing accounts, shared reports and backend routes remain intact.
 
 Open **Library → Register** to create a local username and password. Choose your watchlist, enter a research question and save a named workspace. Each save creates a new version. The latest loads when you sign in. Restore older versions through Library.
 

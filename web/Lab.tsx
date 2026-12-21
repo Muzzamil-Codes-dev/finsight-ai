@@ -177,6 +177,13 @@ export function Lab({
       <div className="split">
         <article>
           <h2>Walk-forward results · {symbol}</h2>
+          <p>
+            {model === "logistic_regression"
+              ? "Logistic regression is the linear baseline. It tests how far a weighted sum of indicators can go before adding nonlinear interactions."
+              : model === "random_forest"
+                ? "Random forest averages many decision trees to reduce the instability of a single tree. It can capture interactions such as momentum behaving differently in volatile markets."
+                : "LightGBM adds trees sequentially to reduce earlier errors. It can capture complex interactions, but confident mistakes can hurt the Brier score."}
+          </p>
           <Table
             heads={["Model", "Macro F1", "Brier score"]}
             rows={models.map(([key, v]) => [

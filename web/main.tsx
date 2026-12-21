@@ -1,3 +1,4 @@
+import { accountsEnabled } from "./Library";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -61,7 +62,9 @@ const fragment = (s: string) => "#" + s.toLowerCase().replace(" ", "-");
 const current = () =>
   Math.max(
     0,
-    views.findIndex((s) => fragment(s) === location.hash),
+    views.findIndex(
+      (s, i) => (accountsEnabled || i !== 11) && fragment(s) === location.hash,
+    ),
   );
 const groups: Record<number, string> = {
   0: "Workspace",
@@ -71,8 +74,9 @@ const groups: Record<number, string> = {
 };
 function App({ stocks }: { stocks: Universe }) {
   const lib = useLibrary(stocks);
-  const [ready, start] = useState(false);
+  const [ready, start] = useState(!accountsEnabled);
   useEffect(() => {
+    if (!accountsEnabled) return;
     request()
       .then((data) => {
         lib.set(data);
@@ -92,7 +96,7 @@ function App({ stocks }: { stocks: Universe }) {
       .finally(() => start(true));
   }, []);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !accountsEnabled) return;
     const check = () =>
       request()
         .then((data) => {
@@ -183,23 +187,27 @@ function App({ stocks }: { stocks: Universe }) {
             </button>
           </div>
           <nav aria-label="Primary">
-            {[0, 11, 1, 2, 3, 4, 5, 10, 6, 7, 8, 9].map((i) => {
-              const s = views[i];
-              const Icon = icons[i];
-              return (
-                <div key={s}>
-                  {groups[i] && <div className="group-title">{groups[i]}</div>}
-                  <a
-                    href={fragment(s)}
-                    aria-current={page === i ? "page" : undefined}
-                    onClick={() => toggle(false)}
-                  >
-                    <Icon size={18} strokeWidth={1.7} />
-                    {s}
-                  </a>
-                </div>
-              );
-            })}
+            {[0, 11, 1, 2, 3, 4, 5, 10, 6, 7, 8, 9]
+              .filter((i) => i !== 11 || accountsEnabled)
+              .map((i) => {
+                const s = views[i];
+                const Icon = icons[i];
+                return (
+                  <div key={s}>
+                    {groups[i] && (
+                      <div className="group-title">{groups[i]}</div>
+                    )}
+                    <a
+                      href={fragment(s)}
+                      aria-current={page === i ? "page" : undefined}
+                      onClick={() => toggle(false)}
+                    >
+                      <Icon size={18} strokeWidth={1.7} />
+                      {s}
+                    </a>
+                  </div>
+                );
+              })}
           </nav>
           <button
             className="theme"
