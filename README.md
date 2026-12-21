@@ -4,6 +4,19 @@ FinSight asks two separate questions about a five-session stock forecast. How we
 
 The research terminal uses **React, TypeScript, Tailwind CSS, TradingView Lightweight Charts and FastAPI**. It runs locally. No broker, API key or hosted model is required.
 
+## What did the models learn?
+
+Across the six stocks, random forest had the highest mean macro F1. All three models had worse probability forecasts than simply predicting each stock's training class frequencies. This matters when a strategy uses a probability threshold to decide whether to trade.
+
+| Model | Mean macro F1 ↑ | Mean multiclass Brier ↓ |
+| --- | ---: | ---: |
+| Random forest | 0.3452 | 0.6645 |
+| LightGBM | 0.3422 | 0.8010 |
+| Logistic regression | 0.3121 | 0.6725 |
+| Training class frequencies | — | 0.6315 |
+
+The snapshot uses completed sessions through 18 December 2026. Scores cover 740 resolved forecasts per stock beginning in January 2024. Each stock has equal weight. The Brier score sums squared probability errors across three classes and averages over sessions. The prior is estimated anew before each yearly fold. These differences are descriptive. No pairwise significance test was applied.
+
 ## Start on macOS
 
 Use Node 22.12+ with npm, uv or Python 3.12, and Homebrew libomp for LightGBM. Double-click **Start FinSight.command** in Finder, or run these commands from the repository.
