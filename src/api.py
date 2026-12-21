@@ -14,11 +14,13 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from src.simulation import simulate
+from src.accounts import router
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE = ROOT / "results" / "workspace.json"
 
 app = FastAPI(title="FinSight")
+app.include_router(router)
 sentiment = SentimentIntensityAnalyzer()
 
 
