@@ -82,3 +82,11 @@ Open **Strategies** and pick a method. The first 252 snapshot sessions are reser
 - GARCH targets volatility without leverage. A two-state Gaussian HMM uses forward filtering only to switch between a stock and cash.
 
 Run the launcher with `--refresh` on an older installation to add KO, PEP, XOM, CVX, V and MA to the six base stocks. These are selected survivors. For momentum, reversal and the blend, optional `data/raw/membership.csv` contains a Date column followed by ticker columns with 0/1 eligibility at each effective close. Use trading dates, include the first session, and maintain at least four active names. Values carry forward. This is a membership filter on aligned histories, not a delisted securities database. No historical constituent data is bundled.
+
+## Personal library
+
+Open **Library → Register** to create a local username and password. Choose your watchlist, enter a research question and save a named workspace. Each save creates a new version. The latest loads when you sign in. Restore older versions through Library.
+
+In Backtest, Risk or Strategies, choose **Save report**. The server recomputes the chosen settings against its current snapshot and stores that result. In Library, view, print or share it. Anyone with the link and network access to this server can read the saved settings and results until you revoke the link or delete the report. Revocation cannot retract downloaded copies. Localhost URLs only work on this computer.
+
+SQLite stores account data in the ignored file `results/private.sqlite3`. Protect the file and backups as private data. Passwords are scrypt-hashed, sessions expire after seven days and guest runs remain browser-local. Use separate browser profiles on a shared computer. This local release does not include password recovery, public hosting, email verification or managed backups. Before public deployment, configure HTTPS, trusted hosts and proxy headers, access controls, monitoring and backup policies.

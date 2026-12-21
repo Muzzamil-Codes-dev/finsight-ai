@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { Session } from "./Library";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -67,6 +69,7 @@ export function Markets({
     close = bars.map((b) => b[3]),
     price = last(close),
     change = price / close[close.length - 2] - 1;
+  const { watch: personal, user } = useContext(Session);
   const symbols = Object.keys(stocks);
   const ranked = symbols
     .map((s) => {
@@ -146,7 +149,9 @@ export function Markets({
     <article className="watch">
       <div className="bar">
         <h2>Watchlist</h2>
-        <small>USD</small>
+        <a className="more" href="#library">
+          {user.name ? "Edit list" : "Personalise"} ↗
+        </a>
       </div>
       <div className="watchrow labels">
         <span>Stock</span>
@@ -154,7 +159,7 @@ export function Markets({
         <span>Close</span>
         <span>1 day</span>
       </div>
-      {symbols.map((s) => {
+      {(user.name ? personal : symbols).map((s) => {
         const b = stocks[s].bars,
           v = last(b)[3],
           d = v / b[b.length - 2][3] - 1;

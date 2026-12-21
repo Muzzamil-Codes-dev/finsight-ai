@@ -129,7 +129,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "Passed 11 views, 6 viewport widths, both themes, keyboard selection, export, saved simulations and local text tools.",
+    "Passed 12 views, 6 viewport widths, both themes, keyboard selection, export, saved simulations and local text tools.",
   );
 } finally {
   await browser.close();

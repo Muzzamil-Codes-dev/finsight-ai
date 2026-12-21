@@ -1,3 +1,4 @@
+import { Save } from "./Library";
 import { useState, useEffect } from "react";
 import { Table, StatsRow, fmt, pct, signed, names, type Run } from "./shared";
 import { Chart } from "./Chart";
@@ -58,7 +59,8 @@ export function Strategies({
   dark,
   model,
 }: {
-  dark: boolean; choose:(name:string)=>void;
+  dark: boolean;
+  choose: (name: string) => void;
   model: string;
 }) {
   const [list, setList] = useState<string[]>([]),
@@ -248,6 +250,7 @@ export function Strategies({
           <article>
             <div className="bar">
               <h2>{name}</h2>
+              <Save params={params} />
               <div className="tabs">
                 {["Performance", "Positions", "Robustness"].map((v, i) => (
                   <button

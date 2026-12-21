@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { Session, Save } from "./Library";
 import { useState, useEffect } from "react";
 import {
   type Context,
@@ -21,6 +23,7 @@ export function Portfolio({
   pick,
   choose,
 }: Context & { page: number }) {
+  const { user } = useContext(Session);
   const [strategy, mode] = useState("long"),
     [cost, fee] = useState(10),
     [borrow, rate] = useState(100),
@@ -233,10 +236,13 @@ export function Portfolio({
         <div className="bar">
           <h2>{risk ? "Drawdown (%)" : "Growth of $10,000"}</h2>
           <div className="flex gap-2">
-            <button onClick={persist}>
-              <BookmarkPlus size={16} />
-              Save run
-            </button>
+            <Save params={params} />
+            {!user.name && (
+              <button onClick={persist}>
+                <BookmarkPlus size={16} />
+                Save run
+              </button>
+            )}
             <button onClick={exportRun}>
               <Download size={16} />
               CSV
@@ -323,7 +329,7 @@ export function Portfolio({
           </p>
         </details>
       </article>
-      {saved.length > 0 && (
+      {!user.name && saved.length > 0 && (
         <article>
           <h2>Saved runs</h2>
           <p>

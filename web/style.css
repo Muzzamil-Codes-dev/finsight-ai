@@ -719,3 +719,25 @@ footer {
   margin: 8px 0;
   font-size: 13px;
 }
+form label {
+  display: grid;
+  gap: 8px;
+  max-width: 100%;
+  width: min(410px, 100%);
+  font-size: 14px;
+}
+form label input {
+  min-width: 0;
+}
+@media print {
+  aside,
+  button,
+  footer,
+  .guide {
+    display: none !important;
+  }
+  main {
+    margin: 0;
+    padding: 0;
+  }
+}
