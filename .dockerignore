@@ -1,0 +1,18 @@
+# Only the application source, sample filing and tracked experiment inputs.
+**
+!Dockerfile
+!Start FinSight.command
+!requirements-web.txt
+!src/**/*.py
+!config/config.yaml
+!data/documents/SAMPLE_10K_AAPL.txt
+!results/v21_metrics.json
+!results/v21_vs_v1.csv
+!results/v2_metrics.json
+!results/v2_vs_v1.csv
+!web/**
+web/node_modules
+web/dist
+**/.env*
+**/__pycache__
+**/.DS_Store

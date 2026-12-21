@@ -1,41 +1,44 @@
 name: CI
 
-# Lint + unit tests on every push and pull request.
-# Deliberately installs only the LIGHT dependencies needed by the tests
-# (no torch / transformers) so CI stays fast and reliable. The unit tests
-# cover the leakage-critical feature/label logic.
-
 on:
   push:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  research:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.11"]
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.12"
           cache: pip
-
-      - name: Install light dependencies
+          cache-dependency-path: requirements-web.txt
+      - name: Install API and test dependencies
+        run: python -m pip install -r requirements-web.txt httpx matplotlib pytest ruff
+      - name: Check syntax and undefined names
         run: |
-          python -m pip install --upgrade pip
-          pip install numpy pandas scikit-learn PyYAML pytest ruff
+          bash -n "Start FinSight.command"
+          ruff check --select E9,F63,F7,F82 src/ tests/
+      - name: Run Python tests
+        run: python -m pytest -q
 
-      - name: Lint (syntax & undefined names)
-        # E9/F63/F7/F82 catch real errors (syntax, undefined names) without
-        # failing the build on cosmetic style issues.
-        run: ruff check --select E9,F63,F7,F82 src/ tests/
-
-      - name: Run unit tests
-        run: python -m pytest tests/ -v
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Type-check and build production UI
+        run: npm run build

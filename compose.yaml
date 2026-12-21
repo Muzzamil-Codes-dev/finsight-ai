@@ -1,0 +1,12 @@
+services:
+  finsight:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - prices:/app/data/raw
+      - experiments:/app/results
+
+volumes:
+  prices:
+  experiments:
