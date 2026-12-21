@@ -60,12 +60,13 @@ if args.refresh or not Path("results/workspace.json").is_file():
     from src.config import absolute_path, load_config
     from src.data.collect import collect_all
     from src.research import build
+    from src.strategies import EXTRA
 
     cfg = load_config().data
     raw = absolute_path(cfg.raw_dir)
     absolute_path("results")
     missing = [
-        symbol for symbol in cfg.tickers
+        symbol for symbol in cfg.tickers + EXTRA
         if args.refresh or not (raw / f"{symbol}.csv").is_file()
     ]
     if missing:

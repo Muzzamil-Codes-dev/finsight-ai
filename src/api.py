@@ -103,4 +103,41 @@ def text(payload: dict[str, str]):
     ]
 
 
+@app.get("/api/strategies")
+def strategies(
+    kind: Literal[
+        "pairs",
+        "variance",
+        "parity",
+        "momentum",
+        "reversal",
+        "garch",
+        "regime",
+        "blend",
+    ],
+    first: str,
+    second: str,
+    cost: float = Query(10, ge=0, le=100),
+    level: float = Query(2, gt=0, le=100),
+    model: Literal["lightgbm", "random_forest", "logistic_regression"] = "lightgbm",
+):
+    from src.strategies import study
+
+    _check_snapshot()
+    try:
+        return study(
+            json.loads(FILE.read_text()), kind, first, second, cost, level, model
+        )
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.get("/api/instruments")
+def instruments():
+    from src.strategies import prices
+
+    _check_snapshot()
+    return list(prices(json.loads(FILE.read_text()))[1])
+
+
 app.mount("/", StaticFiles(directory=ROOT / "web/dist", html=True, check_dir=False))
