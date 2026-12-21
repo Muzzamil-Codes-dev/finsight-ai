@@ -9,3 +9,4 @@ Start with the interview demo. A reviewer should be able to tell which assets im
 
 ## Working agreements
 Use the requested palette and Inter. Follow [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) for keyboard access, responsive layout and table detail interactions. Use the same spacing tokens across views. Keep real results separate from scenarios. Never infer a live quote from a historical label. Preserve committed experiments and identify their methodology. Run relevant tests and document limitations before handoff.
+5. [Personal research](docs/steps/05-accounts.md)
