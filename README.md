@@ -71,3 +71,14 @@ Alternatively run `docker compose up --build` for a loopback-only service with n
 The local app reads `results/workspace.json`, produced by `python -m src.research` from `data/raw/*.csv`. Price files, generated models, local documents and secrets are excluded from Git. To reproduce the separate classic CLI pipeline, install `requirements.txt`, then run `python -m src.data.collect`, `python -m src.data.features`, and `python -m src.models.baselines` in order. Optional PyTorch sequence models, SHAP, FinBERT and embedding-based document retrieval remain under `src/`. Their earlier results use different evaluation assumptions. Do not compare their historical numbers directly with current walk-forward results.
 
 [Implementation notes](AGENTS.md) · [Research roadmap](ROADMAP.md) · [Historical report](docs/final_report.md)
+
+## Strategy research
+
+Open **Strategies** and pick a method. The first 252 snapshot sessions are reserved for estimation. The strategy and long-only benchmark trade on identical open-to-open intervals. The **Positions** tab steps through decisions and allocations. **Robustness** compares four turnover costs and estimates a paired block interval. The interval excludes model selection uncertainty.
+
+- Pairs uses a frozen log-price regression, an Engle–Granger diagnostic and spread z-score thresholds. Even failed diagnostics remain inspectable.
+- Long-only minimum variance and risk parity use formation-period covariance and daily target rebalancing.
+- Momentum skips the latest 21 sessions. Reversal ranks negative five-session returns. The blend averages model and momentum ranks on the six ML assets.
+- GARCH targets volatility without leverage. A two-state Gaussian HMM uses forward filtering only to switch between a stock and cash.
+
+Run the launcher with `--refresh` on an older installation to add KO, PEP, XOM, CVX, V and MA to the six base stocks. These are selected survivors. For momentum, reversal and the blend, optional `data/raw/membership.csv` contains a Date column followed by ticker columns with 0/1 eligibility at each effective close. Use trading dates, include the first session, and maintain at least four active names. Values carry forward. This is a membership filter on aligned histories, not a delisted securities database. No historical constituent data is bundled.

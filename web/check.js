@@ -88,6 +88,31 @@ try {
     .first()
     .waitFor();
   await btn("Light mode").click();
+  await navigate("Strategies");
+  await btn("Test an investment idea").click();
+  await btn("Positions").waitFor({ timeout: 30000 });
+  await shot("strategies");
+  await btn("Positions").click();
+  await p.getByLabel("Decision date").press("ArrowRight");
+  await btn("Robustness").click();
+  await p.getByText(/95% interval/).waitFor();
+  for (const k of [
+    "variance",
+    "parity",
+    "momentum",
+    "reversal",
+    "garch",
+    "regime",
+    "blend",
+  ]) {
+    const response = p.waitForResponse(
+      (r) => r.url().includes("/api/strategies?kind=" + k),
+      { timeout: 15000 },
+    );
+    await p.getByLabel("Strategy").selectOption(k);
+    assert.equal((await response).status(), 200);
+    await btn("Positions").waitFor();
+  }
   const views = await p.locator("nav a").allInnerTexts();
   for (const width of [1440, 1100, 900, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 860 });
@@ -104,7 +129,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "Passed 10 views, 6 viewport widths, both themes, keyboard selection, export, saved simulations and local text tools.",
+    "Passed 11 views, 6 viewport widths, both themes, keyboard selection, export, saved simulations and local text tools.",
   );
 } finally {
   await browser.close();

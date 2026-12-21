@@ -16,6 +16,9 @@ import {
   Menu,
   ArrowUpRight,
 } from "lucide-react";
+import { Strategies } from "./Strategies";
+import { Guide } from "./Guide";
+import { Layers } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
 const views = [
@@ -29,6 +32,7 @@ const views = [
   "Risk",
   "Sentiment",
   "Documents",
+  "Strategies",
 ];
 const icons = [
   LayoutDashboard,
@@ -41,6 +45,7 @@ const icons = [
   ShieldCheck,
   MessagesSquare,
   BookOpen,
+  Layers,
 ];
 import { type Universe, names, last } from "./shared";
 import { Markets } from "./Markets";
@@ -58,7 +63,7 @@ const current = () =>
 const groups: Record<number, string> = {
   0: "Workspace",
   3: "Research",
-  6: "Portfolio",
+  10: "Portfolio",
   8: "Text analysis",
 };
 function App({ stocks }: { stocks: Universe }) {
@@ -138,7 +143,8 @@ function App({ stocks }: { stocks: Universe }) {
           </button>
         </div>
         <nav aria-label="Primary">
-          {views.map((s, i) => {
+          {[0, 1, 2, 3, 4, 5, 10, 6, 7, 8, 9].map((i) => {
+            const s = views[i];
             const Icon = icons[i];
             return (
               <div key={s}>
@@ -208,7 +214,7 @@ function App({ stocks }: { stocks: Universe }) {
             </div>
           )}
         </header>
-        {page < 8 && (
+        {(page < 8 || page === 10) && (
           <div className="date">
             <CalendarDays size={15} />
             Through{" "}
@@ -223,22 +229,25 @@ function App({ stocks }: { stocks: Universe }) {
           </div>
         )}
         <div className="stack">
+          <Guide key={"guide-"+page} page={page} />
           {page < 3 ? (
             <Markets {...ctx} />
           ) : page < 6 ? (
             <Lab {...ctx} />
           ) : page < 8 ? (
             <Portfolio {...ctx} />
+          ) : page === 10 ? (
+            <Strategies model={model} choose={choose} dark={dark} />
           ) : (
             <TextLab key={page} docs={page === 9} />
           )}
         </div>
         <footer>
           FinSight &nbsp; / &nbsp;{" "}
-          {page < 8
+          {page < 8 || page === 10
             ? "Adjusted prices via Yahoo Finance · Historical research only"
             : "Local text analysis"}
-          {page < 8 && (
+          {(page < 8 || page === 10) && (
             <a
               href="https://www.tradingview.com/"
               target="_blank"

@@ -100,12 +100,44 @@ function Table({ heads, rows }: { heads: string[]; rows: ReactNode[][] }) {
     </div>
   );
 }
+const concepts: Record<string, string> = {
+  "Macro F1":
+    "Average of the three class F1 scores. Each class gets the same weight even if it rarely occurs.",
+  "Brier score":
+    "Mean squared probability error summed over classes. Zero is perfect. Compare with the training-frequency score.",
+  Accuracy:
+    "Share of resolved forecasts that chose the right class. A dominant class can make this look strong.",
+  "Scored sessions":
+    "Only days whose entire forecast horizon has elapsed count here.",
+  "Net return": "Cumulative change in portfolio value after modelled costs.",
+  "Equal weight":
+    "Return from splitting capital equally across the eligible assets and rebalancing daily.",
+  Benchmark:
+    "Return from holding the stock or the equal-weight basket over the same dates.",
+  "Max drawdown":
+    "Worst percentage decline from a prior portfolio high, including the initial balance.",
+  Sharpe:
+    "Average daily return divided by daily volatility, scaled by the square root of 252. Cash earns zero.",
+  "Annual volatility":
+    "Standard deviation of daily returns scaled by the square root of 252.",
+  "Daily 5th percentile":
+    "One session in twenty was roughly this bad or worse.",
+  "Expected shortfall": "Average daily return in the worst 5% of observations.",
+};
+concepts["Annualised Sharpe"] = concepts.Sharpe;
 function StatsRow({ items }: { items: [string, ReactNode][] }) {
   return (
     <div className="stats">
       {items.map(([k, v]) => (
         <div key={k}>
-          <small>{k}</small>
+          {concepts[k] ? (
+            <details className="definition">
+              <summary>{k} ⓘ</summary>
+              <p>{concepts[k]}</p>
+            </details>
+          ) : (
+            <small>{k}</small>
+          )}
           <strong>{v}</strong>
         </div>
       ))}

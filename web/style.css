@@ -680,3 +680,42 @@ footer {
     transition: none !important;
   }
 }
+.guide {
+  background: var(--selected);
+  border-radius: 10px;
+  padding: 4px 16px;
+}
+.guide button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.guide p {
+  margin: 0 0 12px;
+  color: var(--ink);
+}
+.guide .bar {
+  gap: 0 12px;
+}
+.callout {
+  border-left: 3px solid var(--red);
+  padding-left: 16px;
+}
+@media (max-width: 650px) {
+  .tabs {
+    flex-wrap: wrap;
+  }
+}
+.definition summary {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.5;
+  list-style: none;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.definition p {
+  margin: 8px 0;
+  font-size: 13px;
+}
