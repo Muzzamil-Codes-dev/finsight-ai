@@ -32,8 +32,8 @@ const guide = [
     "experiments",
   ],
   [
-    "Did more features help?",
-    "Select a stock to see where the older model went wrong. The diagonal counts correct calls.",
+    "Which model led for each stock?",
+    "Select a stock to see where the selected model went wrong. The diagonal counts correct calls.",
     "See current results",
     "model-lab",
   ],

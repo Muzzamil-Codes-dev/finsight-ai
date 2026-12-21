@@ -2,6 +2,7 @@ import { useContext } from "react";
 import { Session, Save } from "./Library";
 import { useState, useEffect } from "react";
 import {
+  companies,
   type Context,
   type Run,
   Table,
@@ -134,7 +135,9 @@ export function Portfolio({
     end: string;
   };
   const [saved, store] = useState<Saved[]>(() =>
-    JSON.parse(localStorage.runs || "[]"),
+    JSON.parse(localStorage.runs || "[]").filter((r: Saved) =>
+      Object.hasOwn(companies, r.symbol),
+    ),
   );
   const retain = (a: Saved[]) => {
     localStorage.runs = JSON.stringify(a);
@@ -325,7 +328,7 @@ export function Portfolio({
             including entry and rebalancing. Short borrow accrues over 252
             sessions. Positions are marked at the final open without
             liquidation. No market impact, margin calls or separate slippage
-            model. The basket is a fixed sample of six surviving stocks.
+            model. The basket is a fixed sample of seven surviving stocks.
           </p>
         </details>
       </article>

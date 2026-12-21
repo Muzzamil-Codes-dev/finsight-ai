@@ -9,7 +9,7 @@ random_seed: 42
 
 # ---------------- Data collection ----------------
 data:
-  tickers: [AAPL, MSFT, NVDA, TSLA, JPM, BCS]   # BCS = Barclays NYSE ADR
+  tickers: [AAPL, MSFT, NVDA, TSLA, AMZN, META, GOOGL]
   start_date: "2015-01-01"
   end_date: null            # null = download up to today
   raw_dir: data/raw

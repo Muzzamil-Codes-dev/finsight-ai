@@ -56,18 +56,20 @@ parser.add_argument("--prepare-only", action="store_true", help="Build the works
 parser.add_argument("--no-browser", action="store_true", help="Leave the browser closed")
 args = parser.parse_args()
 
-if args.refresh or not Path("results/workspace.json").is_file():
+import json
+from src.config import load_config
+snapshot=Path("results/workspace.json")
+if args.refresh or not snapshot.is_file() or list(json.loads(snapshot.read_text())) != load_config().data.tickers:
     from src.config import absolute_path, load_config
     from src.data.collect import collect_all
     from src.research import build
-    from src.strategies import EXTRA
 
     cfg = load_config().data
     raw = absolute_path(cfg.raw_dir)
     absolute_path("results")
     missing = [
-        symbol for symbol in cfg.tickers + EXTRA
-        if args.refresh or not (raw / f"{symbol}.csv").is_file()
+        symbol for symbol in cfg.tickers
+        if args.refresh or snapshot.is_file() or not (raw / f"{symbol}.csv").is_file()
     ]
     if missing:
         print("Downloading adjusted prices for", ", ".join(missing))

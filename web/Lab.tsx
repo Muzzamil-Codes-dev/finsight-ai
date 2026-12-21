@@ -1,97 +1,7 @@
 import { useState } from "react";
 import { Table, StatsRow, Matrix, names, pct, type Context } from "./shared";
-import archive from "../results/v21_vs_v1.csv?raw";
-import archived from "../results/v21_metrics.json";
-const history = archive
-  .trim()
-  .split(/\r?\n/)
-  .slice(1)
-  .map((row) => {
-    const [symbol, a, b] = row.split(",");
-    return { symbol, a: +a, b: +b, delta: +b - +a };
-  });
 const dec = (n: number) => n.toFixed(4);
 const diff = (n: number) => (n > 0 ? "+" : "") + dec(n);
-const mean = (k: "a" | "b" | "delta") =>
-  history.reduce((acc, row) => acc + row[k], 0) / history.length;
-function Archive({ symbol, pick }: Pick<Context, "symbol" | "pick">) {
-  const [ranked, sort] = useState(false);
-  const improved = history.filter((r) => r.delta > 0);
-  const matrix =
-    archived[symbol as keyof typeof archived]?.metrics.confusion_matrix;
-  return (
-    <>
-      <article>
-        <div className="bar">
-          <h2>Did market context help?</h2>
-          <small>Archived · LightGBM</small>
-        </div>
-        <p>
-          Only {improved.map((r) => r.symbol).join(" and ")} improved. Version
-          2.1 added SPY, technical indicators and hyperparameter tuning
-          together. This experiment cannot isolate the effect of SPY.
-        </p>
-        <p>
-          Both runs predate the split corrections. The pooled v2 model used a
-          different target and is excluded.
-        </p>
-      </article>
-      <StatsRow
-        items={[
-          ["Baseline · v1", dec(mean("a"))],
-          ["Tuned · v2.1", dec(mean("b"))],
-          ["Mean change", diff(mean("delta"))],
-          ["Stocks improved", improved.length + " / " + history.length],
-        ]}
-      />
-      <div className="split">
-        <article>
-          <div className="bar">
-            <h2>Macro F1 by stock</h2>
-            <button onClick={() => sort(!ranked)}>
-              {ranked ? "Original order" : "Sort by change ↓"}
-            </button>
-          </div>
-          <Table
-            heads={["Stock", "v1", "v2.1", "Change", "±0.03"]}
-            rows={(ranked
-              ? [...history].sort((a, b) => b.delta - a.delta)
-              : history
-            ).map(({ symbol: s, a, b, delta }) => [
-              <button
-                className="ticker"
-                aria-pressed={s === symbol}
-                onClick={() => pick(s)}
-              >
-                {s}
-              </button>,
-              dec(a),
-              dec(b),
-              diff(delta),
-              <div className="delta">
-                <i
-                  style={{
-                    [delta > 0 ? "left" : "right"]: "50%",
-                    width: (Math.abs(delta) * 50) / 0.03 + "%",
-                    background: delta > 0 ? "var(--sage)" : "var(--red)",
-                  }}
-                />
-              </div>,
-            ])}
-          />
-        </article>
-        <article>
-          <small>{symbol} · v2.1</small>
-          {matrix ? (
-            <Matrix matrix={matrix} />
-          ) : (
-            <p>No archived run for this stock.</p>
-          )}
-        </article>
-      </div>
-    </>
-  );
-}
 const weightMethods: Record<string, string> = {
   lightgbm: "split counts",
   random_forest: "impurity reductions",
@@ -110,7 +20,43 @@ export function Lab({
     m = stock.models[model];
   const models = Object.entries(stock.models).sort((a, b) => b[1].f1 - a[1].f1);
   const obs = m.matrix.flat().reduce((t, n) => t + n, 0);
-  if (page === 5) return <Archive symbol={symbol} pick={pick} />;
+  if (page === 5)
+    return (
+      <>
+        <article>
+          <h2>Magnificent Seven · Walk-forward comparison</h2>
+          <p>
+            Each score measures five-session direction using only forecasts
+            whose outcomes have arrived. Choose a stock to inspect the selected
+            model’s errors.
+          </p>
+          <Table
+            heads={["Stock", ...Object.values(names), "Best macro F1"]}
+            rows={Object.entries(stocks).map(([s, v]) => [
+              <button
+                className="ticker"
+                aria-pressed={s === symbol}
+                onClick={() => pick(s)}
+              >
+                {s}
+              </button>,
+              ...Object.keys(names).map((k) => dec(v.models[k].f1)),
+              names[
+                Object.keys(names).sort(
+                  (a, b) => v.models[b].f1 - v.models[a].f1,
+                )[0]
+              ],
+            ])}
+          />
+        </article>
+        <article>
+          <small>
+            {symbol} · {names[model]}
+          </small>
+          <Matrix matrix={m.matrix} />
+        </article>
+      </>
+    );
   if (page === 4) {
     const ranked = Object.keys(m.weights).sort((a, b) =>
       sort < 0

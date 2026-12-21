@@ -58,7 +58,7 @@ const methods: Record<string, string[]> = {
   ],
   blend: [
     "ML + momentum",
-    "Average percentile ranks of momentum and model up-minus-down scores. Buy the top two and short the bottom two within the six modelled stocks.",
+    "Average percentile ranks of momentum and model up-minus-down scores. Buy the top two and short the bottom two within the seven modelled stocks.",
     "Weighted rank",
   ],
 };
@@ -83,8 +83,8 @@ export function Strategies({
 }) {
   const [list, setList] = useState<string[]>([]),
     [kind, method] = useState("pairs"),
-    [first, a] = useState("KO"),
-    [second, b] = useState("PEP"),
+    [first, a] = useState("AAPL"),
+    [second, b] = useState("MSFT"),
     [cost, fee] = useState(10),
     [level, set] = useState(2),
     [tab, select] = useState(0),
@@ -95,7 +95,7 @@ export function Strategies({
     fetch("/api/instruments")
       .then((r) => r.json())
       .then((v) => {
-        if (!v.includes("KO") || !v.includes("PEP")) {
+        if (!v.includes("AAPL") || !v.includes("MSFT")) {
           a(v[0]);
           b(v[1]);
         }

@@ -10,7 +10,6 @@ from arch import arch_model
 from hmmlearn.hmm import GaussianHMM
 from src.simulation import _execute, _excess_interval, _rank_weights, stats
 
-EXTRA = ["KO", "PEP", "XOM", "CVX", "V", "MA"]
 RAW = Path(__file__).resolve().parents[1] / "data/raw"
 N = 252
 
@@ -66,14 +65,6 @@ def prices(stocks):
         s: pd.DataFrame(v["bars"], index=dates).iloc[:, [0, 3]].values
         for s, v in stocks.items()
     }
-    for s in EXTRA:
-        path = RAW / (s + ".csv")
-        if path.exists():
-            df = pd.read_csv(path, index_col="Date", parse_dates=True).reindex(dates)[
-                ["Open", "Close"]
-            ]
-            if not df.isna().any().any():
-                frames[s] = df.values
     return dates, frames
 
 

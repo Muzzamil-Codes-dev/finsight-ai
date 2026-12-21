@@ -60,8 +60,9 @@ const companies: Record<string, string> = {
   MSFT: "Microsoft",
   TSLA: "Tesla",
   NVDA: "NVIDIA",
-  JPM: "JPMorgan Chase",
-  BCS: "Barclays",
+  GOOGL: "Alphabet",
+  AMZN: "Amazon",
+  META: "Meta",
 };
 const names: Record<string, string> = {
   lightgbm: "LightGBM",

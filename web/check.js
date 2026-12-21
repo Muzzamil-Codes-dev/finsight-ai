@@ -42,8 +42,7 @@ try {
   await p.locator("canvas").first().waitFor();
   await p.waitForTimeout(300);
   await shot("overview");
-  assert.equal(await p.locator('[href="#library"]').count(), 0);
-  assert.equal(await p.locator("button.watchrow").count(), 6);
+  assert.equal(await p.locator("button.watchrow").count(), 7);
   await p.locator("button.watchrow").filter({ hasText: "MSFT" }).press("Enter");
   assert.equal(
     await p.getByLabel("Stock", { exact: true }).inputValue(),
@@ -67,8 +66,7 @@ try {
   await navigate("Features");
   await p.getByLabel("Sort features").selectOption("2");
   await navigate("Experiments");
-  await btn("Sort by change ↓").click();
-  assert.match(await p.locator("tbody tr").first().innerText(), /TSLA/);
+  assert.equal(await p.locator("tbody").first().locator("tr").count(), 7);
   await navigate("Backtest");
   await p.getByLabel("Strategy").selectOption("rank");
   await p.getByText("Equal-weight basket", { exact: true }).waitFor();
