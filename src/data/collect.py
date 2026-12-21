@@ -20,6 +20,20 @@ from src.config import absolute_path, load_config
 OHLCV_COLUMNS = ["Open", "High", "Low", "Close", "Volume"]
 
 
+def completed_sessions(
+    df: pd.DataFrame, now: pd.Timestamp | None = None
+) -> pd.DataFrame:
+    """Exclude partial US bars. On early closes, wait until the regular close too."""
+    clock = (
+        pd.Timestamp.now(tz="America/New_York")
+        if now is None
+        else now.tz_convert("America/New_York")
+    )
+    midnight = clock.normalize().tz_localize(None)
+    cutoff = midnight if clock.hour < 16 else midnight + pd.Timedelta(days=1)
+    return df.loc[df.index.tz_localize(None) < cutoff]
+
+
 def download_ticker(ticker: str, start_date: str, end_date: str | None) -> pd.DataFrame:
     """Download daily OHLCV data for one ticker and return a clean DataFrame."""
     # Imported lazily so test/CI environments don't need yfinance just to load
@@ -29,8 +43,8 @@ def download_ticker(ticker: str, start_date: str, end_date: str | None) -> pd.Da
     df = yf.download(
         ticker,
         start=start_date,
-        end=end_date,          # None = up to today
-        auto_adjust=True,      # adjust prices for splits and dividends
+        end=end_date,  # None = up to today
+        auto_adjust=True,  # adjust prices for splits and dividends
         progress=False,
     )
 
@@ -47,7 +61,7 @@ def download_ticker(ticker: str, start_date: str, end_date: str | None) -> pd.Da
 
     # Basic cleaning: drop rows with missing values, enforce chronological order.
     df = df.dropna().sort_index()
-    return df
+    return completed_sessions(df)
 
 
 def load_raw(ticker: str) -> pd.DataFrame:
@@ -71,6 +85,7 @@ def collect_all(tickers: list[str] | None = None) -> pd.DataFrame:
     raw_dir = absolute_path(cfg.data.raw_dir)
 
     summary = []
+    staged = {}
     for ticker in tickers:
         try:
             df = download_ticker(ticker, cfg.data.start_date, cfg.data.end_date)
@@ -78,6 +93,14 @@ def collect_all(tickers: list[str] | None = None) -> pd.DataFrame:
             print(f"[FAIL] {ticker}: {exc}")
             continue
 
+        if df.empty:
+            raise ValueError(f"{ticker} has no completed sessions.")
+        staged[ticker] = df
+
+    if len(staged) != len(set(tickers)):
+        raise RuntimeError("Incomplete download. Previous files were left untouched.")
+
+    for ticker, df in staged.items():
         out_path = raw_dir / f"{ticker}.csv"
         df.to_csv(out_path)
         print(
