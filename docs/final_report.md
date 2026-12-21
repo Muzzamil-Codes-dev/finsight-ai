@@ -1,3 +1,5 @@
+> Historical study. These results predate label purging and the current next-open simulator. See the README for the current walk-forward methodology.
+
 # FinSight AI — Final Report
 
 **A Multi-Modal Deep Learning System for Stock Movement Prediction and Financial Document Intelligence**

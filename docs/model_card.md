@@ -1,3 +1,5 @@
+> Historical study. These results predate label purging and the current next-open simulator. See the README for the current walk-forward methodology.
+
 # Model Card — FinSight AI
 
 This card documents the predictive models in FinSight AI, following the spirit of

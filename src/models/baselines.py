@@ -92,7 +92,7 @@ def train_ticker(ticker: str, cfg) -> dict:
 
     models_dir = absolute_path(cfg.models.output_dir)
     # Saved with the feature list so any later consumer (deep models, the
-    # Streamlit app) scales inputs exactly the same way.
+    # inference client) scales inputs exactly the same way.
     joblib.dump(
         {"scaler": scaler, "features": feature_cols},
         models_dir / f"{ticker}_scaler.joblib",
