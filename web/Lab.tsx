@@ -1,3 +1,4 @@
+import { Study } from "./Study";
 import { useState } from "react";
 import { Table, StatsRow, Matrix, names, pct, type Context } from "./shared";
 const dec = (n: number) => n.toFixed(4);
@@ -8,6 +9,7 @@ const weightMethods: Record<string, string> = {
   logistic_regression: "mean absolute standardised coefficients",
 };
 export function Lab({
+  dark,
   stocks,
   symbol,
   model,
@@ -23,6 +25,7 @@ export function Lab({
   if (page === 5)
     return (
       <>
+        <Study dark={dark} />
         <article>
           <h2>Magnificent Seven · Walk-forward comparison</h2>
           <p>

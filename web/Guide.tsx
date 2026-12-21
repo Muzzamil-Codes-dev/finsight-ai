@@ -32,8 +32,8 @@ const guide = [
     "experiments",
   ],
   [
-    "Which model led for each stock?",
-    "Select a stock to see where the selected model went wrong. The diagonal counts correct calls.",
+    "What counts as outperformance?",
+    "Choose a method and a benchmark. Compare net returns, then check whether the interval excludes zero and the ranking survives higher fees.",
     "See current results",
     "model-lab",
   ],

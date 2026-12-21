@@ -1,3 +1,4 @@
+import { Finding } from "./Study";
 import { accountsEnabled } from "./Library";
 import { useContext } from "react";
 import { Session } from "./Library";
@@ -238,45 +239,10 @@ export function Markets({
       />
     </article>
   );
-  const results = Object.keys(stock.models)
-    .map((key) => {
-      const rows = Object.values(stocks).map((v) => v.models[key]);
-      return {
-        name: names[key],
-        f1: rows.reduce((n, v) => n + v.f1, 0) / rows.length,
-        brier: rows.reduce((n, v) => n + v.brier, 0) / rows.length,
-      };
-    })
-    .sort((a, b) => b.f1 - a.f1);
-  const prior =
-    Object.values(stocks).reduce((n, v) => n + v.models[model].priorBrier, 0) /
-    symbols.length;
   if (page === 0)
     return (
       <>
-        <article>
-          <h2>Can five-day stock forecasts survive trading costs?</h2>
-          <p>
-            Across {symbols.length} stocks, {results[0].name} led on macro F1 (
-            {results[0].f1.toFixed(4)}).{" "}
-            {results.every((v) => v.brier >= prior)
-              ? "No model beat the training class frequencies on average Brier score."
-              : "At least one model beat the training class frequencies on average Brier score."}{" "}
-            The next question is whether trading those signals adds value after
-            fees.
-          </p>
-          <div className="flex flex-wrap gap-x-6 mt-2">
-            <a className="more" href="#model-lab">
-              1 · Evaluate forecasts ↗
-            </a>
-            <a className="more" href="#strategies">
-              2 · Explore strategies ↗
-            </a>
-            <a className="more" href="#backtest">
-              3 · Test trading costs ↗
-            </a>
-          </div>
-        </article>
+        <Finding />
         <div className="split">
           {scores}
           {forecast}

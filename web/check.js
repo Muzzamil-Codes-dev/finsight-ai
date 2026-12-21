@@ -66,7 +66,11 @@ try {
   await navigate("Features");
   await p.getByLabel("Sort features").selectOption("2");
   await navigate("Experiments");
-  assert.equal(await p.locator("tbody").first().locator("tr").count(), 7);
+  await p.getByLabel("ML approach").selectOption("LambdaRank");
+  await p.getByLabel("Conventional rule").selectOption("Reversal");
+  await p.getByText(/Holm-adjusted/).waitFor();
+  await shot("study");
+  assert.equal(await p.locator("tbody").first().locator("tr").count(), 11);
   await navigate("Backtest");
   await p.getByLabel("Strategy").selectOption("rank");
   await p.getByText("Equal-weight basket", { exact: true }).waitFor();

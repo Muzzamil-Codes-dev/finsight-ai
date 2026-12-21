@@ -1,10 +1,18 @@
-# FinSight · Equity research
+# FinSight · Can ML outperform conventional strategies on the Magnificent Seven?
 
 FinSight asks two separate questions about a five-session stock forecast. How well does it classify the move? What would an investor have earned by trading the signal at the next open after costs?
 
 The research terminal uses **React, TypeScript, Tailwind CSS, TradingView Lightweight Charts and FastAPI**. It runs locally. No broker, API key or hosted model is required.
 
-## What did the models learn?
+## Main study
+
+Open **Experiments** to compare nine ML approaches with momentum and five-day reversal under the same next-open, five-session trading rules. At 10 bp per traded dollar, the ensemble returned +35.93%, reversal +22.10% and momentum −12.34% across 148 periods. Neither paired interval excluded zero. The evidence is inconclusive.
+
+[Protocol, full results and reproducibility](docs/investigation.md) · [Research pipeline](src/investigation.py) · [Frozen results](web/study.json)
+
+The main study uses pooled open-to-open forecasts and remains fixed when the dashboard refreshes. The separate daily simulator and stock-level classifiers below have different targets and trading frequencies.
+
+## What did the stock-level classifiers learn?
 
 Across the seven stocks, LightGBM had the highest mean macro F1. All three models had worse probability forecasts than simply predicting each stock's training class frequencies. This matters when a strategy uses a probability threshold to decide whether to trade.
 
