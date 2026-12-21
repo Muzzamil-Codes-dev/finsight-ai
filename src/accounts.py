@@ -10,7 +10,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field, SecretStr
+from src import identity
+from pydantic import EmailStr, BaseModel, Field, SecretStr
 
 DB = Path(__file__).resolve().parents[1] / "results/private.sqlite3"
 COOKIE = "finsight_session"
@@ -18,13 +19,16 @@ LIFE = 7 * 86400
 
 
 def connection():
-    with closing(sqlite3.connect(DB, timeout=8)) as db:
+    with closing(sqlite3.connect(DB, timeout=8, check_same_thread=False)) as db:
         db.row_factory = sqlite3.Row
         db.executescript("""
         CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT UNIQUE,salt BLOB,password BLOB);
         CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,owner INTEGER,expires INTEGER);
         CREATE TABLE IF NOT EXISTS items(id INTEGER PRIMARY KEY AUTOINCREMENT,owner INTEGER,kind TEXT,title TEXT,body TEXT,created INTEGER,link TEXT UNIQUE);
         CREATE INDEX IF NOT EXISTS by_owner ON items(owner,kind);
+        CREATE TABLE IF NOT EXISTS emails(owner INTEGER PRIMARY KEY,email TEXT UNIQUE);
+        CREATE TABLE IF NOT EXISTS captchas(token TEXT PRIMARY KEY,answer TEXT,expires REAL);
+        CREATE TABLE IF NOT EXISTS codes(email TEXT,purpose TEXT,ticket TEXT UNIQUE,digest TEXT,expires REAL,tries INTEGER,PRIMARY KEY(email,purpose));
         CREATE TABLE IF NOT EXISTS attempts(ip TEXT,at INTEGER);
         """)
         with db:
@@ -57,19 +61,25 @@ def owner(user=Depends(current)):
     return user["id"]
 
 
-class Credentials(BaseModel):
-    name: str = Field(pattern=r"^[A-Za-z0-9_-]{3,32}$")
+class Challenge(BaseModel):
+    token: str = Field(default="", max_length=64)
+    answer: str = Field(default="", max_length=20)
+
+
+class Mail(Challenge):
+    email: EmailStr
+    purpose: Literal["register", "reset"]
+
+
+class Credentials(Challenge):
+    name: str = Field(default="", pattern=r"^[A-Za-z0-9_-]{3,32}$")
     password: SecretStr = Field(min_length=12, max_length=128)
+    email: EmailStr | None = None
+    ticket: str = Field(default="", max_length=64)
+    code: str = Field(default="", max_length=12)
 
 
-@router.post("/auth/{action}")
-def login(
-    action: Literal["register", "login"],
-    data: Credentials,
-    request: Request,
-    response: Response,
-    db=Depends(connection),
-):
+def limit(request, db):
     ip = request.client.host if request.client else "local"
     now = int(time.time())
     db.execute("DELETE FROM attempts WHERE at<?", (now - 300,))
@@ -80,9 +90,50 @@ def login(
         raise HTTPException(429, "Try again in five minutes.")
     db.execute("INSERT INTO attempts VALUES(?,?)", (ip, now))
     db.commit()
+
+
+@router.get("/captcha")
+def captcha(db=Depends(connection)):
+    return identity.challenge(db)
+
+
+@router.get("/available")
+def available(name: str, db=Depends(connection)):
+    return {
+        "available": not bool(
+            db.execute("SELECT 1 FROM users WHERE name=?", (name.lower(),)).fetchone()
+        )
+    }
+
+
+@router.post("/code")
+def code(data: Mail, request: Request, db=Depends(connection)):
+    limit(request, db)
+    identity.check_image(db, data.token, data.answer)
+    return identity.issue(db, data.email.lower(), data.purpose)
+
+
+@router.post("/auth/{action}")
+def login(
+    action: Literal["register", "login", "reset"],
+    data: Credentials,
+    request: Request,
+    response: Response,
+    db=Depends(connection),
+):
+    limit(request, db)
+    if action == "login":
+        identity.check_image(db, data.token, data.answer)
+    else:
+        identity.policy(data.password.get_secret_value())
+        if not data.email:
+            raise HTTPException(422, "Email required.")
+        identity.verify(db, data.email.lower(), action, data.ticket, data.code)
+    if action != "reset" and not data.name:
+        raise HTTPException(422, "Username required.")
     name = data.name.lower()
     row = db.execute("SELECT * FROM users WHERE name=?", (name,)).fetchone()
-    salt = row["salt"] if row else secrets.token_bytes(16)
+    salt = row["salt"] if row and action == "login" else secrets.token_bytes(16)
     key = hashlib.scrypt(
         data.password.get_secret_value().encode(),
         salt=salt,
@@ -91,17 +142,26 @@ def login(
         p=1,
         maxmem=256 * 1024**2,
     )
+    if action == "reset":
+        uid = db.execute(
+            "SELECT owner FROM emails WHERE email=?", (data.email.lower(),)
+        ).fetchone()[0]
+        db.execute("UPDATE users SET salt=?,password=? WHERE id=?", (salt, key, uid))
+        db.execute("DELETE FROM sessions WHERE owner=?", (uid,))
+        return {"reset": True}
     if action == "register":
         try:
             uid = db.execute(
                 "INSERT INTO users(name,salt,password) VALUES(?,?,?)", (name, salt, key)
             ).lastrowid
+            db.execute("INSERT INTO emails VALUES(?,?)", (uid, data.email.lower()))
         except sqlite3.IntegrityError:
             raise HTTPException(409, "Choose another username.")
     else:
         if not row or not hmac.compare_digest(key, row["password"]):
             raise HTTPException(401, "Incorrect username or password.")
         uid = row["id"]
+    now = int(time.time())
     token = secrets.token_urlsafe(32)
     db.execute(
         "DELETE FROM sessions WHERE expires<=? OR token=?",
@@ -137,7 +197,35 @@ def library(user=Depends(current), db=Depends(connection)):
         """SELECT id,kind,title,created,link,CASE WHEN kind='workspace' THEN body END AS workspace FROM items WHERE owner=? ORDER BY id DESC""",
         (user["id"],),
     )
-    return {"name": user["name"], "items": [dict(r) for r in rows]}
+    items = [dict(r) for r in rows]
+    from src.config import load_config
+
+    symbols = load_config().data.tickers
+    for item in items:
+        if item["workspace"]:
+            v = json.loads(item["workspace"])
+            v["watch"] = [x for x in v["watch"] if x in symbols] or symbols
+            if v["symbol"] not in symbols:
+                v["symbol"] = v["watch"][0]
+            item["workspace"] = json.dumps(v)
+    return {
+        "name": user["name"],
+        "items": items,
+        "verified": bool(
+            db.execute("SELECT 1 FROM emails WHERE owner=?", (user["id"],)).fetchone()
+        ),
+    }
+
+
+@router.post("/attach")
+def attach(data: dict[str, str], uid=Depends(owner), db=Depends(connection)):
+    email = data["email"].strip().lower()
+    identity.verify(db, email, "register", data["ticket"], data["code"])
+    try:
+        db.execute("INSERT INTO emails VALUES(?,?)", (uid, email))
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "Email already linked.")
+    return {}
 
 
 class Workspace(BaseModel):

@@ -1,3 +1,4 @@
+import { Auth } from "./Auth";
 import { createContext, useContext, useState, useEffect } from "react";
 import { Chart } from "./Chart";
 import {
@@ -17,7 +18,7 @@ type Item = {
   created: number;
   link: string | null;
 };
-type Library = { name: string | null; items: Item[] };
+type Library = { verified?: boolean; name: string | null; items: Item[] };
 type Space = {
   watch: string[];
   symbol: string;
@@ -61,7 +62,7 @@ export function useLibrary(stocks: Context["stocks"]) {
   const refresh = async () => set(await request());
   return { user, refresh, space, edit, set };
 }
-export const accountsEnabled = import.meta.env.VITE_ACCOUNTS === "true";
+export const accountsEnabled = import.meta.env.VITE_ACCOUNTS !== "false";
 export function Save({ params }: { params: string }) {
   const { user, refresh } = useContext(Session);
   const [state, status] = useState("");
@@ -167,8 +168,7 @@ export function Account({
   lib: ReturnType<typeof useLibrary>;
 }) {
   const { user, refresh, space, edit } = lib;
-  const [register, signup] = useState(false),
-    [msg, say] = useState(""),
+  const [msg, say] = useState(""),
     [view, open] = useState(0),
     [busy, wait] = useState(false);
   async function act(fn: () => Promise<void>) {
@@ -183,66 +183,10 @@ export function Account({
     }
   }
   const message = <p role="status">{busy ? "Working…" : msg}</p>;
-  if (!user.name)
-    return (
-      <article>
-        <h2>{register ? "Create an account" : "Sign in to your library"}</h2>
-        <p>
-          Keep watchlists, research notes and reports on this server. Guest runs
-          stay in this browser.
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = Object.fromEntries(new FormData(e.currentTarget));
-            act(async () => {
-              await request("/auth/" + (register ? "register" : "login"), data);
-              location.reload();
-            });
-          }}
-        >
-          <label>
-            Username
-            <input
-              name="name"
-              autoComplete="username"
-              required
-              pattern="[A-Za-z0-9_\-]{3,32}"
-              placeholder="3–32 letters, digits, underscores or hyphens"
-            />
-          </label>
-          <label>
-            Password
-            <input
-              type="password"
-              name="password"
-              autoComplete={register ? "new-password" : "current-password"}
-              required
-              minLength={12}
-              maxLength={128}
-              placeholder="At least 12 characters"
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button className="primary" disabled={busy}>
-              {register ? "Create account" : "Sign in"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                signup(!register);
-                say("");
-              }}
-            >
-              {register ? "Back to sign in" : "Register"}
-            </button>
-          </div>
-        </form>
-        {message}
-      </article>
-    );
+  if (!user.name) return <Auth />;
   return (
     <>
+      {!user.verified && <Auth attach />}
       <article>
         <div className="bar">
           <h2>{user.name} · Private workspace</h2>

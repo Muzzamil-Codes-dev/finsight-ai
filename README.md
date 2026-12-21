@@ -6,14 +6,14 @@ The research terminal uses **React, TypeScript, Tailwind CSS, TradingView Lightw
 
 ## What did the models learn?
 
-Across the six stocks, random forest had the highest mean macro F1. All three models had worse probability forecasts than simply predicting each stock's training class frequencies. This matters when a strategy uses a probability threshold to decide whether to trade.
+Across the seven stocks, LightGBM had the highest mean macro F1. All three models had worse probability forecasts than simply predicting each stock's training class frequencies. This matters when a strategy uses a probability threshold to decide whether to trade.
 
 | Model | Mean macro F1 ↑ | Mean multiclass Brier ↓ |
 | --- | ---: | ---: |
-| Random forest | 0.3452 | 0.6645 |
-| LightGBM | 0.3422 | 0.8010 |
-| Logistic regression | 0.3121 | 0.6725 |
-| Training class frequencies | — | 0.6315 |
+| Random forest | 0.3276 | 0.6657 |
+| LightGBM | 0.3284 | 0.8074 |
+| Logistic regression | 0.3124 | 0.6715 |
+| Training class frequencies | — | 0.6298 |
 
 The snapshot uses completed sessions through 18 December 2026. Scores cover 740 resolved forecasts per stock beginning in January 2024. Each stock has equal weight. The Brier score sums squared probability errors across three classes and averages over sessions. The prior is estimated anew before each yearly fold. These differences are descriptive. No pairwise significance test was applied.
 
@@ -33,17 +33,17 @@ On first launch the script installs dependencies, builds the frontend, downloads
 
 1. Select a stock and a model on **Overview**. Compare daily bars and moving averages in **Markets**. Export the selected window.
 2. Inspect **Signals** for class probabilities and recent resolved forecasts. The last five predictions are pending until their horizon closes.
-3. Check **Model lab** for annual folds, confusion counts, reliability, regime performance and the training-prior baseline. Compare **Features** across forecast horizons. **Experiments** separates the older v1 and v2.1 study from the new evaluation.
+3. Check **Model lab** for annual folds, confusion counts, reliability, regime performance and the training-prior baseline. Compare **Features** across forecast horizons. **Experiments** compares walk-forward results across the same seven stocks.
 4. In **Backtest**, adjust turnover costs, short borrow, threshold and period. Switch between single-stock and ranked strategies. Save runs in this browser or download the full daily equity and weight series as CSV.
 5. Review **Risk** for drawdowns, downside tails, exposures and a paired block-bootstrap interval. **Sentiment** scores pasted text with VADER. **Documents** retrieves local passages with TF-IDF. The bundled Apple report is fictional. Text scores never enter the price forecasts.
 
 ## Research design
 
-AAPL, MSFT, NVDA, TSLA, JPM and BCS form a fixed teaching universe. The data pipeline excludes partial US sessions. The default target is a close-to-close return over five trading sessions above +1%, below −1% or in between. Each January from 2024 onwards the app fits per-stock logistic regression, random forest and LightGBM using only training labels already resolved before the first test session. Every scaler fits on that fold's training set. The terminal evaluates all resolved predictions. Raw probabilities are uncalibrated.
+AAPL, MSFT, NVDA, TSLA, AMZN, META and GOOGL form a fixed teaching universe. The data pipeline excludes partial US sessions. The default target is a close-to-close return over five trading sessions above +1%, below −1% or in between. Each January from 2024 onwards the app fits per-stock logistic regression, random forest and LightGBM using only training labels already resolved before the first test session. Every scaler fits on that fold's training set. The terminal evaluates all resolved predictions. Raw probabilities are uncalibrated.
 
 For trading, each day's close signal sets a target at the next open. The simulation earns the next open-to-open return, rebalances drifted holdings, charges proportional fees including entry, and marks open positions at the end. The ranked strategy goes long the two highest and short the two lowest up-minus-down scores and compares against an equal-weight basket. Its long benchmark has different market exposure. Neither strategy models impact, short availability, margin calls or cash yield. The benchmark and strategy share dates and fee assumptions.
 
-The fixed six-stock sample is exposed to selection and survivorship bias. Revised adjusted histories are not a point-in-time securities master. The 95% block-bootstrap interval measures sampling uncertainty in mean excess returns, without correcting for strategy selection. The historical evaluation period has been inspected repeatedly. Treat it as exploratory. This is an educational application, not investment advice.
+The fixed seven-stock sample is exposed to selection and survivorship bias. Revised adjusted histories are not a point-in-time securities master. The 95% block-bootstrap interval measures sampling uncertainty in mean excess returns, without correcting for strategy selection. The historical evaluation period has been inspected repeatedly. Treat it as exploratory. This is an educational application, not investment advice.
 
 ## Development
 
@@ -78,17 +78,21 @@ Open **Strategies** and pick a method. The first 252 snapshot sessions are reser
 
 - Pairs uses a frozen log-price regression, an Engle–Granger diagnostic and spread z-score thresholds. Even failed diagnostics remain inspectable.
 - Long-only minimum variance and risk parity use formation-period covariance and daily target rebalancing.
-- Momentum skips the latest 21 sessions. Reversal ranks negative five-session returns. The blend averages model and momentum ranks on the six ML assets.
+- Momentum skips the latest 21 sessions. Reversal ranks negative five-session returns. The blend averages model and momentum ranks on the seven ML assets.
 - GARCH targets volatility without leverage. A two-state Gaussian HMM uses forward filtering only to switch between a stock and cash.
 
-Run the launcher with `--refresh` on an older installation to add KO, PEP, XOM, CVX, V and MA to the six base stocks. These are selected survivors. For momentum, reversal and the blend, optional `data/raw/membership.csv` contains a Date column followed by ticker columns with 0/1 eligibility at each effective close. Use trading dates, include the first session, and maintain at least four active names. Values carry forward. This is a membership filter on aligned histories, not a delisted securities database. No historical constituent data is bundled.
+The strategy and ML universes both use the Magnificent Seven. These are selected survivors. For momentum, reversal and the blend, optional `data/raw/membership.csv` contains a Date column followed by ticker columns with 0/1 eligibility at each effective close. Use trading dates, include the first session, and maintain at least four active names. Values carry forward. This is a membership filter on aligned histories, not a delisted securities database. No historical constituent data is bundled.
 
 ## Optional personal library
 
-The default interview build hides registration, sign-in and account prompts. To restore the library UI, run `VITE_ACCOUNTS=true "./Start FinSight.command"`. This is a frontend switch. Existing accounts, shared reports and backend routes remain intact.
+Registration, watchlists, notes and reports are enabled. Guest mode remains available. Users with older accounts can verify an address after signing in. Only verified addresses can receive resets. Passwords require 12–128 characters including upper and lower case, a number and a symbol.
+
+Without SMTP, messages are written to local files under `results/outbox/`. Open the newest .eml on this Mac to find the eight-digit code. This preview mode cannot prove ownership of an email address and is only suitable for local testing. Codes expire after ten minutes or five invalid attempts. A password reset invalidates existing sessions.
+
+For real email, copy .env.example to .env at the repository root, fill in the provider settings locally and restart FinSight. The server uses implicit TLS on port 465 or STARTTLS on port 587. Never commit .env or expose the outbox. Configure a mail provider before public deployment.
 
 Open **Library → Register** to create a local username and password. Choose your watchlist, enter a research question and save a named workspace. Each save creates a new version. The latest loads when you sign in. Restore older versions through Library.
 
 In Backtest, Risk or Strategies, choose **Save report**. The server recomputes the chosen settings against its current snapshot and stores that result. In Library, view, print or share it. Anyone with the link and network access to this server can read the saved settings and results until you revoke the link or delete the report. Revocation cannot retract downloaded copies. Localhost URLs only work on this computer.
 
-SQLite stores account data in the ignored file `results/private.sqlite3`. Protect the file and backups as private data. Passwords are scrypt-hashed, sessions expire after seven days and guest runs remain browser-local. Use separate browser profiles on a shared computer. This local release does not include password recovery, public hosting, email verification or managed backups. Before public deployment, configure HTTPS, trusted hosts and proxy headers, access controls, monitoring and backup policies.
+SQLite stores account data in the ignored file `results/private.sqlite3`. Protect the file and backups as private data. Passwords are scrypt-hashed, sessions expire after seven days and guest runs remain browser-local. Use separate browser profiles on a shared computer. This local release does not include public hosting or managed backups. Before public deployment, configure HTTPS, trusted hosts and proxy headers, access controls, monitoring and backup policies.
