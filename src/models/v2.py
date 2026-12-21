@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 from lightgbm import LGBMClassifier
 from sklearn.exceptions import UndefinedMetricWarning
-from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+from sklearn.model_selection import GridSearchCV
 from sklearn.preprocessing import StandardScaler
 
 matplotlib.use("Agg")
@@ -45,13 +45,13 @@ from src.config import absolute_path, load_config
 from src.data.collect import load_raw
 from src.data.features import LABEL_MAP, LABEL_NAMES, add_features, add_labels
 from src.evaluation.metrics import classification_metrics
-from src.models.common import time_split
+from src.models.common import date_folds, time_split
 
 warnings.filterwarnings("ignore", category=UndefinedMetricWarning)
 warnings.filterwarnings("ignore", message=".*does not have valid feature names.*")
 
 V2_LABEL_NAMES = LABEL_NAMES  # same 3 classes, different thresholds
-NON_FEATURE = {"Open", "High", "Low", "Close", "Volume", "future_return", "label"}
+NON_FEATURE = {"Open", "High", "Low", "Close", "Volume", "future_return", "label", "label_end"}
 
 
 # ---------------------------------------------------------------------------
@@ -134,6 +134,7 @@ def add_v2_labels(df: pd.DataFrame, cfg) -> pd.DataFrame:
     """Append future return + 3-class label using v2 horizon and thresholds."""
     out = df.copy()
     h = cfg.v2.horizon_days
+    out["label_end"] = out.index.to_series().shift(-h)
     out["future_return"] = out["Close"].shift(-h) / out["Close"] - 1
     conditions = [
         out["future_return"] > cfg.v2.up_threshold,
@@ -176,7 +177,7 @@ def _feature_cols(df: pd.DataFrame) -> list[str]:
     return ["ticker_id"] + [c for c in df.columns if c not in NON_FEATURE and c != "ticker_id"]
 
 
-def tune_and_fit(X_train, y_train, cfg):
+def tune_and_fit(X_train, frame, cfg):
     """Time-series CV grid search on the train portion only."""
     grid = {
         "n_estimators": cfg.v2.hyperparam_grid.n_estimators,
@@ -190,12 +191,12 @@ def tune_and_fit(X_train, y_train, cfg):
     search = GridSearchCV(
         base,
         param_grid=grid,
-        cv=TimeSeriesSplit(n_splits=3),
+        cv=list(date_folds(frame)),
         scoring="f1_macro",
         n_jobs=-1,
         refit=True,
     )
-    search.fit(X_train, y_train)
+    search.fit(X_train, frame["label"].to_numpy())
     return search.best_estimator_, search.best_params_, float(search.best_score_)
 
 
@@ -227,7 +228,7 @@ def run() -> None:
         return scaled
 
     print("\nHyperparameter search (TimeSeriesSplit, n_splits=3)...")
-    best_model, best_params, cv_score = tune_and_fit(X(train), train["label"].to_numpy(), cfg)
+    best_model, best_params, cv_score = tune_and_fit(train[feature_cols], train, cfg)
     print(f"Best CV macro-F1: {cv_score:.3f}    params: {best_params}")
 
     # Refit on train + val for the final model used on test.
@@ -333,7 +334,7 @@ def run_v21() -> None:
         def X(frame, cols=feature_cols, sc=scaler):
             return pd.DataFrame(sc.transform(frame[cols]), columns=cols, index=frame.index)
 
-        best, params, cv = tune_and_fit(X(train), train["label"].to_numpy(), cfg)
+        best, params, cv = tune_and_fit(train[feature_cols], train, cfg)
         train_val = pd.concat([train, val])
         final = LGBMClassifier(
             **params, class_weight="balanced",

@@ -31,7 +31,7 @@ LABEL_MAP = {"DOWN": 0, "SIDEWAYS": 1, "UP": 2}
 LABEL_NAMES = {v: k for k, v in LABEL_MAP.items()}
 
 # Columns that are NOT model inputs.
-NON_FEATURE_COLUMNS = OHLCV_COLUMNS + ["future_return", "label"]
+NON_FEATURE_COLUMNS = OHLCV_COLUMNS + ["future_return", "label", "label_end"]
 
 
 # ---------------------------------------------------------------------------
@@ -141,6 +141,7 @@ def add_labels(df: pd.DataFrame, cfg) -> pd.DataFrame:
     """
     horizon = cfg.labels.horizon_days
     out = df.copy()
+    out["label_end"] = out.index.to_series().shift(-horizon)
     out["future_return"] = out["Close"].shift(-horizon) / out["Close"] - 1
 
     conditions = [

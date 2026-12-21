@@ -46,13 +46,14 @@ def build_sequence_splits(ticker: str, cfg) -> dict:
     seq_len = cfg.models.deep_learning.sequence_length
 
     # Fit the scaler on the train rows only.
-    train_rows, _, _ = time_split(df, cfg)
+    train_rows, val_rows, test_rows = time_split(df, cfg)
     scaler = StandardScaler().fit(train_rows[feature_cols])
     X_all = scaler.transform(df[feature_cols]).astype(np.float32)
     y_all = df["label"].to_numpy()
 
-    train_end = pd.Timestamp(cfg.split.train_end)
-    val_end = pd.Timestamp(cfg.split.val_end)
+    membership = {day: name for name, rows in zip(
+        ("train", "val", "test"), (train_rows, val_rows, test_rows)
+    ) for day in rows.index}
 
     buckets: dict[str, tuple[list, list]] = {
         "train": ([], []),
@@ -61,13 +62,9 @@ def build_sequence_splits(ticker: str, cfg) -> dict:
     }
     # The first seq_len-1 rows can't form a full window and are skipped.
     for i in range(seq_len - 1, len(df)):
-        label_date = df.index[i]
-        if label_date <= train_end:
-            split = "train"
-        elif label_date <= val_end:
-            split = "val"
-        else:
-            split = "test"
+        split = membership.get(df.index[i])
+        if split is None:
+            continue
         windows, labels = buckets[split]
         windows.append(X_all[i - seq_len + 1 : i + 1])
         labels.append(y_all[i])

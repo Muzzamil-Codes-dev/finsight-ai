@@ -13,8 +13,7 @@ Strategy (default "long_flat"):
 
 Timing / no leakage:
     * The signal on day t uses only features available at day t.
-    * We take the position at the close of day t and earn the return from
-      t to t+1 (next-day return).
+    * We take the position at the next open and rebalance daily at the open.
     * A transaction cost is charged whenever the position changes.
 
 Run from the project root:
@@ -33,6 +32,7 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from src.backtest.execution import net_returns, open_returns
 from src.config import absolute_path, load_config
 from src.data.features import load_processed
 from src.models.baselines import scale_frame
@@ -53,11 +53,7 @@ def predict_test_signals(ticker: str, model_name: str, cfg) -> pd.DataFrame:
     _, _, test = time_split(df, cfg)
     pred = model.predict(scale_frame(test, scaler, feature_cols))
 
-    out = pd.DataFrame(index=test.index)
-    out["pred"] = pred
-    # Return earned by holding from this day's close to the next day's close.
-    out["next_return"] = test["Close"].pct_change().shift(-1)
-    return out.dropna()
+    return open_returns(pd.Series(pred, index=test.index), test["Open"])
 
 
 def signals_to_position(pred: pd.Series, strategy: str) -> pd.Series:
@@ -71,12 +67,12 @@ def signals_to_position(pred: pd.Series, strategy: str) -> pd.Series:
 
 def backtest_metrics(daily_returns: pd.Series, equity: pd.Series, n_trades: int) -> dict:
     """Summarise a return stream: growth, risk, and risk-adjusted performance."""
-    total_return = equity.iloc[-1] / equity.iloc[0] - 1
+    total_return = (1 + daily_returns).prod() - 1
     years = len(daily_returns) / TRADING_DAYS
     ann_return = (1 + total_return) ** (1 / years) - 1 if years > 0 else 0.0
     ann_vol = daily_returns.std() * np.sqrt(TRADING_DAYS)
-    sharpe = ann_return / ann_vol if ann_vol > 0 else 0.0
-    drawdown = equity / equity.cummax() - 1
+    sharpe = daily_returns.mean() * TRADING_DAYS / ann_vol if ann_vol > 0 else 0.0
+    drawdown = (1 + daily_returns).cumprod() / (1 + daily_returns).cumprod().cummax().clip(lower=1) - 1
     active = daily_returns[daily_returns != 0]
     return {
         "total_return": round(float(total_return), 4),
@@ -97,9 +93,8 @@ def run_ticker(ticker: str, model_name: str, strategy: str, cfg) -> dict:
 
     position = signals_to_position(signals["pred"], strategy)
     # Cost charged on the change in position from the previous day.
-    turnover = position.diff().abs().fillna(position.abs())
-    strat_daily = position * signals["next_return"] - turnover * cost
-    hold_daily = signals["next_return"]
+    strat_daily, turnover = net_returns(position, signals["next_return"], cost)
+    hold_daily, _ = net_returns(pd.Series(1.0, index=signals.index), signals["next_return"], cost)
 
     strat_equity = capital * (1 + strat_daily).cumprod()
     hold_equity = capital * (1 + hold_daily).cumprod()

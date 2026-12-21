@@ -42,3 +42,6 @@ Thumbs.db
 
 # Gemini daily-usage counter (local quota guard)
 .gemini_usage.json
+
+web/node_modules/
+web/dist/
